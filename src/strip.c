@@ -184,23 +184,29 @@ int strip_set(int sign, const u8 *picture, int angle, const char *distance, cons
   return 1;
 }
 
-int strip_song(const char *title, const char *artist, const u32 *art, u32 number)
+static int song_y;
+int strip_song(int mode, const char *title, const char *artist, const u32 *art, u32 number)
 {
   static char t[170], a[170];
   static u32 was;
   if (!art) number = 0;
-  if (!song_waits && number == was && str_eq(t, title) && str_eq(a, artist)) return plays;
+  if (song_y == song_top(mode) && !song_waits && number == was && str_eq(t, title) && str_eq(a, artist)) return plays;
+  song_y = song_top(mode);
   was = number;
   fmt(t, sizeof t, "%s", title); fmt(a, sizeof a, "%s", artist);
   plays = t[0] || a[0];
   song_waits = 0;
   if (!plays) return 0;
-  dot = song_dot; high = SONG_H;
-  for (int j = 0; j < SONG_H; j++) for (int i = 0; i < STRIP_W; i++) dot[j][i] = 0xFF000000u | DARK;
-  int x = 0, y = (SONG_H - SMALL_H - (t[0] && a[0] ? 38 : 0)) / 2;
+  dot = song_dot; high = SONG_BOTTOM - song_y;
+  for (int j = 0; j < high; j++) for (int i = 0; i < STRIP_W; i++) dot[j][i] = 0xFF000000u | DARK;
+  int x = 0, y = (high - SMALL_H - (t[0] && a[0] ? 38 : 0)) / 2;
   if (number) {
-    for (int j = 0; j < SONG_ART; j++) for (int i = 0; i < SONG_ART; i++) dot[(SONG_H - SONG_ART) / 2 + j][i] = 0xFF000000u | (art[j * SONG_ART + i] & 0xFFFFFF);
-    x = SONG_ART + 14;
+    int side = mode == 2 ? SONG_COMPACT_ART : SONG_ART;
+    for (int j = 0; j < side; j++) {
+      const u32 *row = art + ((j * SONG_ART + side / 2) / side) * SONG_ART;
+      for (int i = 0; i < side; i++) dot[(high - side) / 2 + j][i] = 0xFF000000u | (row[(i * SONG_ART + side / 2) / side] & 0xFFFFFF);
+    }
+    x = side + 14;
   }
   if (t[0]) { song_waits |= write_line(2, &road_font, t, x, y, STRIP_W - 2, INK, 0); y += 38; }
   if (a[0]) song_waits |= write_line(3, &road_font, a, x, y, STRIP_W - 2, SOFT, 0);
@@ -209,10 +215,10 @@ int strip_song(const char *title, const char *artist, const u32 *art, u32 number
 
 void strip_row(int y, u32 *line, int from, int to)
 {
-  int below = plays && y >= SONG_Y;                    /* there the map ends */
+  int below = plays && y >= song_y;                    /* there the map ends */
   if (below) for (int x = from; x < to; x++) line[x] = 0xFF000000u | DARK;
-  if (below ? y >= SONG_Y + SONG_H : !there || y < STRIP_Y || y >= STRIP_Y + STRIP_H) return;
-  const u32 *s = below ? song_dot[y - SONG_Y] : turn_dot[y - STRIP_Y];
+  if (below ? y >= SONG_BOTTOM : !there || y < STRIP_Y || y >= STRIP_Y + STRIP_H) return;
+  const u32 *s = below ? song_dot[y - song_y] : turn_dot[y - STRIP_Y];
   for (int i = 0, x = STRIP_X; i < STRIP_W; i++, x++) {
     u32 a = s[i] >> 24;
     if (a && x >= from && x < to) line[x] = 0xFF000000u | mix(line[x] & 0xFFFFFF, s[i] & 0xFFFFFF, a + (a >> 7));

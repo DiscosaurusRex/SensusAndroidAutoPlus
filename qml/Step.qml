@@ -9,8 +9,9 @@ Card {
     property int lo: 1
     property int hi: 12
     signal picked(int value)
+    InfoButton { topic: me.name }
     Column {
-        anchors { left: parent.left; leftMargin: 24; right: steps.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: 60; right: steps.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
         spacing: 2
         Text { width: parent.width; elide: Text.ElideRight; text: me.name; color: plane.ink; font.pixelSize: 27 }
         Text { width: parent.width; wrapMode: Text.WordWrap; text: me.hint; color: plane.soft; font.pixelSize: 21; visible: me.hint !== "" }

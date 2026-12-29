@@ -189,7 +189,7 @@ public:
     case 12: g_set.map = v; if (v == MAP_LIVE) { g_set.display = 2; plane_dare(); clusterout_dare(); } break;     /* the page's one switch: the turns and the live map */
     case 14: g_set.full = v; break;
     case 16: if (v < 0 || v > 100) return; g_set.card_transparency = v; break;
-    case 26: g_set.map_song = v != 0; break;      /* at the next connection the phone draws its map higher, see session_open */
+    case 26: if (v < 0 || v > 2) return; g_set.map_song = v; break;      /* at the next connection the phone draws its map higher, see session_open */
     case 17: if (v < 1 || v > 12) return; g_set.unacked = v; break;
     case 19: case 20: if (v < 0 || v > 3840) return; if (what == 19) g_set.live_w = v; else g_set.live_h = v; break;      /* the live map's picture in a size of one's own, as it is typed: used with both there and "Full" chosen */
     case 21: g_set.live_fill = v != 0; break;           /* a picture of a size of its own over all of the plane, or in its own shape. Not on the page: Full fills */

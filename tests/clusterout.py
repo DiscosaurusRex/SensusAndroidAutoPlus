@@ -233,15 +233,21 @@ line("line-none"); m = shot("line-none")(520, 120); want = [tuple(b + (c - b) * 
 ok("its ground from solid to not there at all, and the writing stays white", all(all(abs(x - y) <= 3 for x, y in zip(g, w)) and n > 200 for (g, n), w in zip(grounds, want)), (grounds, want))
 ok("without a turn there is nothing", line("line-none")[1:3] == (0, None))
 # ---- the song, below the map ----
-def red(at): return [(x, y) for y in range(274, 480) for x in range(W) if at(x, y)[0] == 0xC0 and at(x, y)[1] == 0x40]
+def red(at): return [(x, y) for y in range(296, 480) for x in range(W) if at(x, y)[0] == 0xC0 and at(x, y)[1] == 0x40]
 c, wide, box, wrong, top = line("song-art", "title=Magic Order", "artist=Argy", "art=1"); a, none = shot("song-art"), shot("line-none")
-ok("the song: the map above it is whole, below it is dark from edge to edge", not c and not wrong and top == {255} and box[1] == 274 and box[3] == 479 and all(max(a(x, y)) < 30 for y in (274, 278, 409, 479) for x in range(W)), (c, box, wrong))
+ok("the song: the map above it is whole, below it is dark from edge to edge", not c and not wrong and top == {255} and box[1] == 296 and box[3] == 479 and all(max(a(x, y)) < 30 for y in (296, 300, 409, 479) for x in range(W)), (c, box, wrong))
+ok("large leaves the top 296 rows unchanged", all(a(x, y) == none(x, y) for y in range(296) for x in range(W)))
 r = red(a); ok("its cover is whole, above the car's frame", len(r) == 100 * 100 and max(y for _, y in r) < 411 and min(x for x, _ in r) >= 100, (len(r), r[:1], r[-1:]))
-ok("the title in white, who plays in grey below it", white(a, 208, 290, 540, 340) > 200 and not white(a, 208, 344, 540, 404) and white(a, 208, 344, 540, 404, 150) > 60, (white(a, 208, 290, 540, 340), white(a, 208, 344, 540, 404), white(a, 208, 344, 540, 404, 150)))
-line("song-plain", "title=Magic Order"); a = shot("song-plain"); ok("without a cover the title begins at the left", not red(a) and white(a, 100, 280, 208, 408) > 60)
-c, wide, box, wrong, top = line("song-long", "title=" + "A song with a very long name " * 5, "artist=" + "Somebody " * 18, "art=1"); a = shot("song-long"); ok("long names stay beside it", not c and not wrong and not white(a, 540, 274, W, 480, 40) and len(red(a)) == 100 * 100)
+ok("the title in white, who plays in grey below it", white(a, 208, 296, 540, 352) > 200 and not white(a, 208, 352, 540, 408) and white(a, 208, 352, 540, 408, 150) > 60, (white(a, 208, 296, 540, 352), white(a, 208, 352, 540, 408), white(a, 208, 352, 540, 408, 150)))
+line("song-plain", "title=Magic Order"); a = shot("song-plain"); ok("without a cover the title begins at the left", not red(a) and white(a, 100, 296, 208, 408) > 60)
+c, wide, box, wrong, top = line("song-long", "title=" + "A song with a very long name " * 5, "artist=" + "Somebody " * 18, "art=1"); a = shot("song-long"); ok("long names stay beside it", not c and not wrong and not white(a, 540, 296, W, 480, 40) and len(red(a)) == 100 * 100)
 line("song-turn", "title=Magic Order", "artist=Argy", "art=1", "sign=3", "distance=300 m", "road=Molenstraat"); a, b, d = shot("song-turn"), shot("line-short"), shot("song-art")
-ok("the turn is where it was, and the song too", all(a(x, y) == b(x, y) for y in range(0, 274, 2) for x in range(0, W, 3)) and all(a(x, y) == d(x, y) for y in range(274, 480, 2) for x in range(0, W, 3)))
+ok("the turn is where it was, and the song too", all(a(x, y) == b(x, y) for y in range(0, 296, 2) for x in range(0, W, 3)) and all(a(x, y) == d(x, y) for y in range(296, 480, 2) for x in range(0, W, 3)))
+line("song-compact", "music=2", "title=Magic Order", "artist=Argy", "art=1")
+a = shot("song-compact")
+ok("compact leaves the top 324 rows unchanged", all(a(x, y) == none(x, y) for y in range(324) for x in range(W)))
+ok("compact cover is 72 pixels square", red(a) == [(x, y) for y in range(330, 402) for x in range(100, 172)])
+ok("compact keeps both lines", white(a, 184, 324, 540, 366) > 200 and white(a, 184, 366, 540, 408, 150) > 60)
 ok("broken text does no harm there either", not line("song-odd", "title=\x01~\x7f" * 40, "artist=\x80")[3])
 ok("broken text does no harm", not line("line-odd", "sign=99", "distance=\x01", "road=~\x7f" * 60)[3])
 

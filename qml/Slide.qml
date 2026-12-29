@@ -13,8 +13,9 @@ Card {
     property real part: Math.max(0, Math.min(1, (shown - lo) / (hi - lo)))      // how far along the track
     property int shown: area.pressed ? drag : now
     signal picked(int value)
+    InfoButton { topic: me.name }
     Column {
-        anchors { left: parent.left; leftMargin: 24; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: 60; verticalCenter: parent.verticalCenter }
         spacing: 2
         Text { text: me.name; color: plane.ink; font.pixelSize: 27 }
         Text { objectName: me.objectName + "Hint"; text: me.hint; color: plane.soft; font.pixelSize: 21 }
@@ -22,7 +23,7 @@ Card {
     Item {
         id: track
         objectName: me.objectName + "Track"
-        anchors { left: parent.left; leftMargin: 272; right: parent.right; rightMargin: 124; top: parent.top; bottom: parent.bottom }
+        anchors { left: parent.left; leftMargin: 308; right: parent.right; rightMargin: 124; top: parent.top; bottom: parent.bottom }
         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 12; radius: 6; color: plane.line }
         Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * me.part; height: 12; radius: 6; color: plane.primary }
         Rectangle { x: parent.width * me.part - width / 2; anchors.verticalCenter: parent.verticalCenter; width: area.pressed ? 46 : 38; height: width; radius: width / 2; color: plane.primary }

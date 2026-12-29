@@ -1885,14 +1885,14 @@ def live_map(part):
             check("the picture on the big screen is asked for as before", dict(unpb(one(p.services[1][1], 4)))[1] == 2)
             song(); draw(500); check("a song is not shown on the map unless it is asked for", colours(Plane.frames[-1][1]))
             emit("command(int,int)", 26, 1); advance(300); check("music on the map: kept", "map_song = 1" in open(os.path.join(DATA, "settings.txt")).read() and props["mapSong"] == 1)
-            unplug(); advance(3000); p = connect(); check("the phone keeps to the part between the turn and the song", room()[0] == {1: 120, 2: 212, 3: 80, 4: 80}, room())
+            unplug(); advance(3000); p = connect(); check("the phone keeps to the part between the turn and the song", room()[0] == {1: 120, 2: 190, 3: 80, 4: 80}, room())
             begin(); draw(800); check("nothing plays: the whole map", colours(Plane.frames[-1][1]))
             b = io.BytesIO(); Image.new("RGB", (256, 256), (10, 200, 30)).save(b, "PNG"); p.message(10, 0x8003, pb((1, "One"), (2, "Band"), (3, "Album"), (4, b.getvalue()))); draw(1200)
-            a = seen(Plane.frames[-1][1]); green = sum(a(x, y) == (10, 200, 30) for x in range(640) for y in range(274, 480))
-            check("the song with its cover is below the map", green == 100 * 100 and sum(min(a(x, y)) > 235 for x in range(208, 540) for y in range(280, 408)) > 60, green)
+            a = seen(Plane.frames[-1][1]); green = sum(a(x, y) == (10, 200, 30) for x in range(640) for y in range(296, 480))
+            check("the song with its cover is below the map", green == 100 * 100 and sum(min(a(x, y)) > 235 for x in range(208, 540) for y in range(296, 408)) > 60, green)
             check("the map above it goes on, and beside it all is dark", near(a(120, 40), (250, 20, 40)) and near(a(520, 40), (20, 200, 40)) and max(a(20, 300) + a(620, 460)) < 30, (a(120, 40), a(520, 40), a(20, 300)))
             route(True); draw(700); a = seen(Plane.frames[-1][1]); check("with a route, both", sum(min(a(x, y)) > 235 for x in range(190, 530) for y in range(50, 134)) > 60 and a(150, 340) == (10, 200, 30), a(150, 340))
-            route(False); p.message(10, 0x8003, pb((1, "Two"), (2, "Band"))); draw(1200); a = seen(Plane.frames[-1][1]); check("the next song has no cover: the old one is gone", not any(a(x, y) == (10, 200, 30) for x in range(100, 540, 3) for y in range(274, 410, 3)))
+            route(False); p.message(10, 0x8003, pb((1, "Two"), (2, "Band"))); draw(1200); a = seen(Plane.frames[-1][1]); check("the next song has no cover: the old one is gone", not any(a(x, y) == (10, 200, 30) for x in range(100, 540, 3) for y in range(296, 410, 3)))
             emit("command(int,int)", 26, 0); draw(500); check("switched off: the whole map at once", colours(Plane.frames[-1][1])); check("no title in the log", "Band" not in the_log())
             for area, want in ((1, {1: 140, 2: 36, 3: 40, 4: 40}), (2, {1: 140, 2: 0, 3: 0, 4: 0})):      # a driver display theme with a larger opening; our card keeps its room above
                 emit("command(int,int)", 18, area); unplug(); advance(2500); p = connect()
@@ -1912,20 +1912,24 @@ def live_map(part):
             unplug(); advance(2500); return connect()
         emit("command(int,int)", 12, 3); advance(200)
         if part == 13:
-            p = connect(); p = ask((18, 3), (19, 2400), (20, 700)); r = room(); check("a picture of 1200x350 over all of the plane: its rows count", (r[1], r[2]) == (120 * 350 // 480, 212 * 350 // 480) and shown() == (10000, 291, 390), r)
-            p = ask((21, 0)); r = room(); top = (480 - 640 * 350 // 1200) // 2; check("in its own shape, black above and below: what the song covers of it", not r.get(1) and abs(r[2] - (480 - 268 - top) * 1200 // 640) <= 2 and shown() == (10000, 291, 390), (r, top))
+            p = connect(); p = ask((18, 3), (19, 2400), (20, 700)); r = room(); check("a picture of 1200x350 over all of the plane: its rows count", (r[1], r[2]) == (120 * 350 // 480, 190 * 350 // 480) and shown() == (10000, 302, 401), r)
+            p = ask((21, 0)); r = room(); top = (480 - 640 * 350 // 1200) // 2; check("in its own shape, black above and below: what the song covers of it", not r.get(1) and abs(r[2] - (480 - 290 - top) * 1200 // 640) <= 2 and shown() == (10000, 302, 401), (r, top))
             p.message(10, 0x8003, pb((1, "\uc11c\uc6b8"), (2, "Band"))); draw(1200); a = seen(Plane.frames[-1][1]); check("a title in Korean, which neither our letters nor the Japanese ones have, is drawn by the unit, once", [t for t, h in Ink.drawn] == ["\uc11c\uc6b8"] and sum(min(a(x, y)) > 235 for x in range(100, 150) for y in range(290, 340)) > 400, Ink.drawn); return
         p = connect(); r = room()
         check("numbers from the file that leave no room for a song: they stay, and the map is whole", r == {1: 300, 2: 72, 3: 80, 4: 80} and shown()[0] == 0 and "no room for the song" in the_log(), r)
-        p = ask((18, 0)); r = room(); check("the car's own theme", r == {1: 120, 2: 212, 3: 80, 4: 80} and shown() == (10000, 291, 390), r)
+        p = ask((18, 0)); r = room(); check("the car's own theme", r == {1: 120, 2: 190, 3: 80, 4: 80} and shown() == (10000, 302, 401), r)
         wrong = 0
         for k in range(3):                                   # at other moments of the thread that makes the covers ready, which looks every 200 ms
             shown(); advance(70 * k); p.message(10, 0x8003, pb((1, "Two"), (2, "Band"))); n = len(Plane.frames); p.data(11, 0, frames[state["i"] % len(frames)]); state["i"] += 1; state["sent"] += 1
-            until(lambda: len(Plane.frames) > n, 1000); a = seen(Plane.frames[-1][1]); wrong += a(150, 340) == (10, 200, 30) or sum(min(a(x, y)) > 235 for x in range(100, 200) for y in range(280, 408)) < 20
+            until(lambda: len(Plane.frames) > n, 1000); a = seen(Plane.frames[-1][1]); wrong += a(150, 340) == (10, 200, 30) or sum(min(a(x, y)) > 235 for x in range(100, 200) for y in range(296, 408)) < 20
         check("the next song, in the very next picture: not with the cover of the last one", not wrong, wrong)
-        p = ask((18, 1)); r = room(); check("a larger opening", r == {1: 120, 2: 212, 3: 40, 4: 40} and shown() == (10000, 291, 390), r)
-        p = ask((18, 2)); r = room(); check("Full: the sides are free, the song has its room", {1: 120, 2: 212}.items() <= r.items() and not r.get(3) and shown() == (10000, 291, 390), r)
-        p = ask((25, 1), (18, 0)); r = room(); check("the phone's own card with the turn: it has the whole room above the song", r == {1: 44, 2: 212, 3: 80, 4: 80} and shown()[0] == 10000, r)
+        p = ask((18, 1)); r = room(); check("a larger opening", r == {1: 120, 2: 190, 3: 40, 4: 40} and shown() == (10000, 302, 401), r)
+        p = ask((18, 2)); r = room(); check("Full: the sides are free, the song has its room", {1: 120, 2: 190}.items() <= r.items() and not r.get(3) and shown() == (10000, 302, 401), r)
+        p = ask((25, 1), (18, 0)); r = room(); check("the phone's own card with the turn: it has the whole room above the song", r == {1: 44, 2: 190, 3: 80, 4: 80} and shown()[0] == 10000, r)
+        p = ask((26, 2)); r = room()
+        check("compact leaves 28 more rows for the map", r[2] == 162 and shown() == (72 * 72, 330, 401), r)
+        check("compact saved", "map_song = 2" in open(os.path.join(DATA, "settings.txt")).read() and props["mapSong"] == 2)
+        p = ask((26, 1)); check("back to large", room()[2] == 190 and shown() == (10000, 302, 401))
         check("frames ahead is not touched by any of it", props["picturesAhead"] == 4 and "Band" not in the_log(), props["picturesAhead"]); return
     if part == 10:
         dim_head, dim = pieces("map-dim.h264"); one_of = lambda h, f: (begin(h), p.data(11, 0, f), state.update(sent=state["sent"] + 1), advance(600))

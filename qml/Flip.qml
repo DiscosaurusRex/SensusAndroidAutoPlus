@@ -10,7 +10,7 @@ Card {
     height: 108
     Rectangle { anchors.fill: parent; radius: parent.radius; color: plane.overTonal; opacity: area.pressed ? 0.08 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } }
     Column {
-        anchors { left: parent.left; leftMargin: 24; right: knob.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: 60; right: knob.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
         spacing: 2
         Text { width: parent.width; elide: Text.ElideRight; text: me.name; color: plane.ink; font.pixelSize: 27 }
         Text { objectName: me.objectName + "Hint"; visible: text !== ""; width: parent.width; elide: Text.ElideRight; text: me.hint; color: plane.soft; font.pixelSize: 21 }
@@ -25,5 +25,6 @@ Card {
             Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         }
     }
-    MouseArea { id: area; anchors.fill: parent; onClicked: me.picked(me.now ? 0 : 1) }
+    InfoButton { id: info; topic: me.name }
+    MouseArea { id: area; anchors.fill: parent; anchors.leftMargin: info.width; onClicked: me.picked(me.now ? 0 : 1) }
 }

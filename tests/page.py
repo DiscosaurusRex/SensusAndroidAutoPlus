@@ -103,7 +103,30 @@ from PySide6.QtCore import QObject  # noqa: E402
 rows = root.findChild(QObject, "settings"); low = rows.mapToScene(QPointF(0, rows.height())).y(); check("all of them are above the bar", low <= 56 + 856 - 100, low)
 
 # the advanced screen, over a button on the settings
+def info(topic, outside=False):
+    view.grabWindow()
+    icon = root.findChild(QObject, "info-" + topic)
+    assert icon and icon.isVisible(), topic
+    commands.clear()
+    at = icon.mapToScene(QPointF(icon.width() / 2, icon.height() / 2)).toPoint()
+    tap(at.x(), at.y())
+    card = root.findChild(QObject, "helpCard")
+    view.grabWindow()
+    close = find("Got it", card)
+    check("help fits and opens for " + topic, card.isVisible() and root.property("helpTopic") == topic and
+          card.height() > 240 and card.height() <= root.property("safeHeight") and close, card.height())
+    if topic == "Voice channel":
+        check("both audio options explained", find("With music", card) and find("Car's own", card))
+        shot("2-voice-help")
+    tap(*((20, 70) if outside else close))
+    check("help leaves " + topic + " unchanged", not commands and not card.isVisible(), commands)
+
+
+for topic in ("Theme", "Size", "Resolution", "FPS", "Maps on the driver display", "Full screen"):
+    info(topic, topic == "Theme")
 tap(*find("Advanced")); check("the advanced button opens the advanced screen", root.property("advanced") is True)
+for topic in ("Frames ahead (cable)", "Voice volume", "Voice channel", "Turn by turn", "Roundabouts", "Live map"):
+    info(topic)
 _step = root.findChild(QObject, "picturesAhead")
 _c = _step.mapToScene(QPointF(_step.width() - 50, _step.height() / 2)); commands.clear(); tap(int(_c.x()), int(_c.y()))
 check("frames ahead + sends command 17, one more than the default", commands == [(17, 5)], commands)
@@ -130,6 +153,7 @@ commands.clear(); tap(*find("Drawn here")); check("roundabouts drawn here: comma
 _live = root.findChild(QObject, "liveMap"); low = lambda: _live.mapToScene(QPointF(0, _live.height())).y(); _keys = root.findChild(QObject, "sizeKeys")
 check("the live map as it comes: no field for a size", root.findChild(QObject, "mapSize").isVisible() is False)
 commands.clear(); tap(*find("Full")); tap(*find("Custom")); check("Full and Custom send command 18", commands == [(18, 2), (18, 3)], commands); root.setProperty("mapArea", 3)
+info("Map resolution")
 tap(*find("Tap to enter")); check("with Custom: a tap on the field brings the keys, over the page", _keys.isVisible())
 def keys(text):
     for d in text: tap(*find(d, _keys))
@@ -185,8 +209,10 @@ def hint(name): f = root.findChild(QObject, name + "Hint"); return "" if f.prope
 
 
 check("Wi-Fi's switch is hidden", find("Wi-Fi") is None); put(wireless=0); find("Wi-Fi"); shot("2-settings-cable"); check("but it is there for who has cable only", hint("wifi") == "Cable only", hint("wifi"))
+info("Wi-Fi")
 commands.clear(); flip("wifi"); put(wireless=1); check("and brings it back", commands == [(8, 1)] and find("Wi-Fi") is None, commands)
 check("the microphone's switch is hidden", find("Microphone") is None); put(mic=0); shot("2-settings-microphone")
+info("Microphone")
 rows = root.findChild(QObject, "settings"); low = rows.mapToScene(QPointF(0, rows.height())).y(); check("but it is there for who had it off, and all fits", find("Microphone") is not None and low <= 56 + 856 - 100, low)
 commands.clear(); flip("microphone"); put(mic=1); check("and brings it back", commands == [(7, 1)] and find("Microphone") is None, commands)
 check("what the maps need is said in full", "application to Map" in hint("maps"), hint("maps"))
@@ -195,6 +221,8 @@ put(connected=0, map=0, display=1); commands.clear(); flip_maps(); check("one sw
 put(connected=1); commands.clear(); flip_maps(); check("with a phone: connect it anew?", commands == [(12, 3)] and ask() == 2, (commands, ask())); root.setProperty("asking", 0)
 put(map=3, display=2); commands.clear(); shot("2-settings-maps"); flip_maps(); check("off: at once, no question", commands == [(12, 0)] and ask() == 0, (commands, ask()))
 put(map=3)
+info("Music")
+info("Transparency")
 def along(name, k): o = root.findChild(QObject, name + "Track"); c = o.mapToScene(QPointF(o.width() * k / 100, o.height() / 2)); return QPoint(round(c.x()), round(c.y()))
 told = lambda: root.findChild(QObject, "transparencyValue").property("text")
 check("the turn card's transparency, where the map is on", find("Transparency") is not None and told() == "20%" and hint("transparency") != "", told())
@@ -203,8 +231,14 @@ check("it follows the finger, and is told once at the end", a == "60%" and n == 
 commands.clear(); [(QTest.mousePress(view, Qt.LeftButton, Qt.NoModifier, along("transparency", 50)), QTest.mouseMove(view, along("transparency", k) + QPoint(d, 0)), QTest.mouseRelease(view, Qt.LeftButton, Qt.NoModifier, along("transparency", k) + QPoint(d, 0))) for k, d in ((0, -80), (100, 60))]
 check("from 0 to 100, and no further", commands == [(16, 0), (16, 100)], commands); put(transparency=20)
 rows = root.findChild(QObject, "settings"); low = lambda: rows.mapToScene(QPointF(0, rows.height())).y(); view.grabWindow(); a = low(); put(mic=0); shot("2-settings-all"); b = low(); put(mic=1); check("with every card there is, all still fits", max(a, b) <= 56 + 856 - 100, (a, b))
-put(mapSong=0, connected=1); commands.clear(); check("music on the map is a switch", find("Music") is not None and hint("song") != "", hint("song")); flip("song"); check("the phone has to hear of it: connect it anew?", commands == [(26, 1)] and ask() == 2, (commands, ask()))
-root.setProperty("asking", 0); put(mapSong=1); commands.clear(); shot("2-settings-song"); flip("song"); check("and off again", commands == [(26, 0)], commands); root.setProperty("asking", 0); put(mapSong=0)
+put(mapSong=0, connected=1)
+song = root.findChild(QObject, "song")
+for label, mode in (("Compact", 2), ("Large", 1), ("Off", 0)):
+    commands.clear(); view.grabWindow(); tap(*find(label, song))
+    check("music: " + label, commands == [(26, mode)] and ask() == (2 if mode else 0), (commands, ask()))
+    put(asking=0, mapSong=mode)
+    if mode == 2: shot("2-settings-song")
+    commands.clear(); tap(*find(label, song)); check("already " + label, not commands and not ask())
 put(map=0); check("without the map they are not there", find("Transparency") is None and find("Music") is None); put(map=3)
 put(mapView=0); check("the car shows something else, as far as we know: how to change that", "in the car" in hint("maps"), hint("maps")); shot("2-settings-other-view")
 put(mapView=2); check("it shows the map: as ever", hint("maps") == "Set the driver display application to Map", hint("maps")); put(mapView=-1)
