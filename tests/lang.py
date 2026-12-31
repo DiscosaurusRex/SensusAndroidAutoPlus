@@ -26,6 +26,9 @@ def literals(s): return [x.replace('\\"', '"') for x in re.findall(r'"((?:[^"\\]
 texts = set(re.findall(r'plane\.tr\("([^"]+)"\)', source("qml", "main.qml") + source("qml", "NumberKeys.qml")))
 page = re.sub(r"(?<!:)//.*", "", source("qml", "main.qml") + source("qml", "NumberKeys.qml"))
 for at in re.finditer(r"\b(?:name|hint|label|texts|model|\? \"Width\")(?::|(?= : \"Height))([^;\n]*(?:\n\s*: now[^\n]*)?)", page): texts |= set(literals(at.group(1)))
+help_topics = dict(re.findall(r'case "([^"]+)": return plane\.tr\("([^"]+)"\)', source("qml", "SettingHelp.qml")))
+texts.update(help_topics)
+texts.update(help_topics.values())
 texts |= {"Width", "Height", "Next", "Del"}
 hint = re.search(r'#define HINT "(.*?)"', source("src", "usb.c")).group(1)
 c = re.sub(r'"\s*"', "", source("src", "usb.c").replace(" HINT ", ' "%s" ' % hint).replace("HINT", '"%s"' % hint)) + source("src", "session.c") + re.sub(r"LOG\(.*", "", source("src", "net.c"))
@@ -57,7 +60,7 @@ for f in files:
     check("%s: every text of the app" % f, not texts - set(w), sorted(texts - set(w)))
     check("%s: and no text that the app does not have" % f, not set(w) - texts, sorted(set(w) - texts))
     check("%s: numbers in their places" % f, all(re.findall("%.", a) == re.findall("%.", b) for a, b in pairs), [a for a, b in pairs if re.findall("%.", a) != re.findall("%.", b)])
-    check("%s: room for all of it" % f, len(w) <= 256 and sum(len(a) + len(b) + 2 for a, b in pairs) < 16000)
+    check("%s: room for all of it" % f, len(w) <= 256 and sum(len(a) + len(b) + 2 for a, b in pairs) < 24576)
 
 try: from PySide6.QtCore import QEventLoop, QObject, QPointF, QTimer, QUrl
 except ImportError: print("ok    (no PySide6 here: the pages are not looked at)"); sys.exit(1 if fails else 0)
@@ -113,7 +116,7 @@ def wrong(w, seen):
         if up.property("radius") is None and up.property("spacing") is None and up.width() < 200 or up.property("radius") is not None and up.height() < 100 and abs(x.x() + x.width() / 2 - up.width() / 2) < 2:      # in a button, a choice or a step of the bar
             if b[2] - b[0] > up.width() - (4 if up.width() < 100 else 12): bad.append("too long for its place, by %d: %s" % (b[2] - b[0] - up.width() + (4 if up.width() < 100 else 12), t))
         for s in up.childItems() + (up.parentItem().childItems() if up.parentItem() else []):       # a name ends before the values or the track to its right
-            if s not in (x, up) and s.isVisible() and s.property("text") is None and 270 <= s.mapToScene(QPointF(0, 0)).x() - root.property("safeX") and s.width() >= 300 and s.height() < 120:
+            if s not in (x, up) and s.isVisible() and s.property("text") is None and 220 <= s.mapToScene(QPointF(0, 0)).x() - root.property("safeX") and s.width() >= 300 and s.height() < 120:
                 p = s.mapToScene(QPointF(0, 0))
                 if b[0] < p.x() < b[2] + 8 and p.y() < (b[1] + b[3]) / 2 < p.y() + s.height(): bad.append("runs into what is right of it, by %d: %s" % (b[2] + 8 - p.x(), t))
         boxes.append((b, t, x))
@@ -139,6 +142,17 @@ for lang, w in said.items():
         im = put(**k); im.save(os.path.join(OUT, "%s-%s.png" % (lang, re.sub(r"\W+", "-", name)))); b = wrong(w, seen)
         if name == "size keys": b = [x for x in b if not x.startswith("over each other")]      # the page is still behind it
         if b: bad[name] = b
+    put(leaf=1, advanced=True)
+    card = root.findChild(QObject, "helpCard")
+    for topic, message in help_topics.items():
+        root.setProperty("helpTopic", topic)
+        view.grabWindow()
+        shown = [x for x in all_texts(card)]
+        labels = [x.property("text") for x in shown]
+        seen.update(labels)
+        if labels != [w.get(topic, topic), w.get(message), w["OK"]] or card.height() > root.property("safeHeight") or any(x.property("truncated") or x.property("contentWidth") > x.width() + 1 for x in shown):
+            bad["help " + topic] = labels
+    root.setProperty("helpTopic", "")
     for i in range(max(len(heads), len(details))):      # what the app says while it connects, on the page and on the tile
         h, d = heads[i % len(heads)], details[i % len(details)]
         for where in (FULL, SMALL):

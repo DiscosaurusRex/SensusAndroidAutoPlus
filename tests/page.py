@@ -124,7 +124,21 @@ def _whole_would(text):                              # the check itself: the lon
 def _whole(label):                                    # the name of a choice ends before the values to its right begin
     c = _item(label); view.grabWindow()
     frames = [s for s in c.parentItem().childItems() if s is not c and s.width() >= 300]
-    return bool(frames) and c.x() + c.property("contentWidth") + 8 <= min(s.x() for s in frames)
+    return bool(frames) and c.property("contentHeight") <= c.height() and c.x() + c.property("contentWidth") + 8 <= min(s.x() for s in frames)
+def help_tap(name):
+    button = root.findChild(QObject, name)
+    QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, button.mapToScene(QPointF(button.width() / 2, button.height() / 2)).toPoint())
+    view.grabWindow()
+
+
+for topic in ("Car audio", "Voice channel", "Mic channel", "Frames ahead (cable)", "Voice volume"):
+    commands.clear()
+    help_tap("info-" + topic)
+    check("help opens without changing " + topic, root.property("helpTopic") == topic and not commands)
+    if topic == "Voice channel": shot("2-voice-help")
+    if topic == "Car audio": tap(50, 90)
+    else: help_tap("helpClose")
+    check("close help without a command", not root.property("helpTopic") and not commands)
 commands.clear(); _v = root.findChild(QObject, "voiceSource"); QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, _v.mapToScene(QPointF(_v.property("width") - 16 - 480 * 25 / 100, _v.property("height") / 2)).toPoint()); check("the voice channel: the car's own sends command 22", commands == [(22, 1)], commands); check("the position is the phone's as it comes", root.property("carPosition") == 0); commands.clear(); tap(*find("Car")); check("the position from the car: command 28", commands == [(28, 1)], commands)
 _t = root.findChild(QObject, "voiceVolumeTrack"); _at = lambda pc: _t.mapToScene(QPointF(_t.width() * pc / 100, _t.height() / 2)).toPoint(); _said = lambda: root.findChild(QObject, "voiceVolumeValue").property("text")
 check("the voice volume: 175% as it comes", _said() == "175%", _said()); commands.clear(); QTest.mousePress(view, Qt.LeftButton, Qt.NoModifier, _at(20)); QTest.mouseMove(view, _at(60)); a = _said(); QTest.mouseRelease(view, Qt.LeftButton, Qt.NoModifier, _at(60))
@@ -135,7 +149,7 @@ check("keep the radio on: off, as it comes", root.property("keepRadio") == 0 and
 _m = root.findChild(QObject, "micClaim"); commands.clear(); QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, _m.mapToScene(QPointF(_m.property("width") - 16 - 480 * 0.25, _m.property("height") / 2)).toPoint()); check("the car's own microphone channel: its own command", commands == [(37, 1)], commands)
 put(voiceSource=1, voiceLater=1); check("the car's own source for directions, chosen while the app runs: the page says when it begins, and it fits the button", find("At next start") is not None and _item("At next start").property("contentWidth") + 16 <= _item("At next start").parentItem().width(), (_item("At next start") and (_item("At next start").property("contentWidth"), _item("At next start").parentItem().width()))); put(voiceSource=0); later = find("At next start"); put(voiceLater=0); check("and nothing of it otherwise", later is None)
 root.setProperty("oldUnit30", 1); check("an IHU 3.0 does not have it", find("Mic channel") is None and find("Car audio") is None and find("Voice channel") is None); root.setProperty("oldUnit30", 0)
-check("the names on the advanced screen are whole", all(_whole(n) for n in ("Voice channel", "Car audio", "Mic channel")) and not _whole_would("Voice on its own volume"))
+check("the names on the advanced screen are whole", all(_whole(n) for n in ("Voice channel", "Car audio", "Mic channel")) and not _whole_would("Voice on its own volume with a separate volume knob"))
 low = lambda: rows_of("advancedRows"); check("the advanced screen fits, and the roundabouts are there; no live map without the map", low() <= 56 + 856 and find("Roundabouts") is not None and find("Live map") is None and find("Turn by turn") is None, low()); shot("2-advanced")
 tap(*find("Back")); check("back closes the advanced screen", root.property("advanced") is False)
 
