@@ -72,9 +72,10 @@ static const letter *find(const font *f, u32 c, const u8 **shade)      /* and wh
 }
 static int length(const font *f, const char *t) { const u8 *s; int w = 0; while (*t) w += find(f, next_code(&t), &s)->step; return w; }
 
+static int clip_left, clip_right = STRIP_W;
 static void lay(int x, int y, u32 k, u32 ink)          /* k of 256 of the ink on this point */
 {
-  if (!k || x < 0 || x >= STRIP_W || y < 0 || y >= high) return;
+  if (!k || x < clip_left || x >= clip_right || y < 0 || y >= high) return;
   u32 old = dot[y][x], a = old >> 24;
   a += (255 - a) * k >> 8;
   dot[y][x] = a << 24 | mix(old & 0xFFFFFF, ink, k);
@@ -108,18 +109,33 @@ static int room_for(const font *f, const char *t)      /* for writing of the uni
   while (*t) { const u8 *s; u32 c = next_code(&t); const letter *l = find(f, c, &s); w += l->code != c && c >= 0x1100 ? f->size : l->step; }
   return w;
 }
-static int write_line(int line, const font *f, const char *t, int x, int y, int end, u32 ink, int keep)     /* 1: the unit has yet to draw it. Until then the line is empty, but for the same text at another width; keep: or what stood there */
+static int write_line(int line, const font *f, const char *t, int x, int y, int end, u32 ink, int keep, int offset)     /* 1: the unit has yet to draw it. Until then the line is empty, but for the same text at another width; keep: or what stood there */
 {
   static int by_unit;                                  /* a bit for each line: what stands there was drawn by the unit */
-  int state = ours(f, t) ? WORDS_NEVER : words_ask(line, t, f->size, f->stands, end - x);
+  int state = ours(f, t) ? WORDS_NEVER : words_ask(line, t, f->size, f->stands, end - x, offset);
   const char *of;
-  const u8 *from = words_shade(line, &of);
   int stood = by_unit >> line & 1;
   by_unit &= ~(1 << line);
-  if (state == WORDS_NEVER) { print(f, t, x, y, end, ink); return 0; }
+  if (state == WORDS_NEVER) {
+    if (line < 2) print(f, t, x, y, end, ink);
+    else {
+      clip_left = x; clip_right = end;
+      x -= offset;
+      while (*t && x < end) {
+        const u8 *shade;
+        const letter *l = find(f, next_code(&t), &shade);
+        if (x + l->step >= clip_left) blot(shade + l->at, l->step + 2, f->high, x - 1, y, ink);
+        x += l->step;
+      }
+      clip_left = 0; clip_right = STRIP_W;
+    }
+    return 0;
+  }
+  const u8 *from = words_shade(line, &of, &offset);
+  from += offset;
   if (state == WORDS_SOON && !str_eq(of, t) && !(keep && stood)) return 1;
   by_unit |= 1 << line;
-  for (int r = 0; r < WORDS_H; r++, from += WORDS_W) for (int c = 0; c < end - x && c < WORDS_W; c++) lay(x + c, y + r, from[c] + (from[c] >> 7), ink);
+  for (int r = 0; r < WORDS_H; r++, from += WORDS_PITCH) for (int c = 0; c < end - x && c < WORDS_W; c++) lay(x + c, y + r, from[c] + (from[c] >> 7), ink);
   return state == WORDS_SOON;
 }
 
@@ -180,8 +196,8 @@ int strip_set(int sign, const u8 *picture, int angle, const char *distance, cons
   else if (sign) blot(sign_shade + (sign - 1) * SIGN_SIDE * SIGN_SIDE / 2, SIGN_SIDE, SIGN_SIDE, x, (STRIP_H - SIGN_SIDE) / 2, INK);
   if (sign) x += SIGN_SIDE + 16;
   int upto = lanes_set(l, x + (d[0] ? room_for(&far_font, d) + 14 : 0), end), upper = d[0] || upto < end;      /* beside how far it is; both or one of them make the upper line */
-  if (d[0]) turn_waits |= write_line(0, &far_font, d, x, r[0] || upto < end ? 6 : (STRIP_H - LARGE_H) / 2, upto < end ? upto - 6 : end, INK, same);
-  if (r[0]) turn_waits |= write_line(1, &road_font, r, x, upper ? 46 : (STRIP_H - SMALL_H) / 2, end, INK, 0);
+  if (d[0]) turn_waits |= write_line(0, &far_font, d, x, r[0] || upto < end ? 6 : (STRIP_H - LARGE_H) / 2, upto < end ? upto - 6 : end, INK, same, 0);
+  if (r[0]) turn_waits |= write_line(1, &road_font, r, x, upper ? 46 : (STRIP_H - SMALL_H) / 2, end, INK, 0, 0);
   return 1;
 }
 
@@ -246,28 +262,66 @@ static void lay_ground(u32 (*to)[STRIP_W], int rows, int y)      /* under what i
   else for (int j = 0; j < rows; j++) for (int i = 0; i < STRIP_W; i++) to[j][i] = 0xFF000000u | (by_day() ? PAPER : DARK);
 }
 
+/* Both ends rest for two seconds. Use elapsed time so slow map frames do not slow the text. */
+static int scroll_by(int overflow, u32 elapsed)
+{
+  if (overflow <= 0) return 0;
+  u32 tick = (elapsed / 40) % (100 + overflow);
+  return tick <= 50 ? 0 : tick >= 50 + (u32)overflow ? overflow : (int)tick - 50;
+}
+
+static int song_y, compact;
+static u32 start, now;
+static int title_extra, artist_extra, last_title, last_artist;
+void strip_layout(int small, u32 tick) { compact = small; now = tick; }
+int strip_scrolling(u32 tick)
+{
+  return plays && (scroll_by(title_extra, tick - start) != last_title || scroll_by(artist_extra, tick - start) != last_artist);
+}
+
 int strip_song(const char *title, const char *artist, const u32 *art, u32 number)
 {
   static char t[170], a[170];
   static u32 was;
+  int small = compact && !alone;
   if (!art) number = 0;
-  if (!song_waits && number == was && str_eq(t, title) && str_eq(a, artist)) return plays;
+  int side = small ? SONG_COMPACT_ART : SONG_ART;
+  int x = number ? side + 14 : 0;
+  int changed = song_y != song_top(small) || !!was != !!number || !str_eq(t, title) || !str_eq(a, artist);
+  if (changed) {
+    fmt(t, sizeof t, "%s", title); fmt(a, sizeof a, "%s", artist);
+    start = now;
+    title_extra = room_for(&road_font, t) - (STRIP_W - 2 - x);
+    artist_extra = room_for(&road_font, a) - (STRIP_W - 2 - x);
+  }
+  int tx = scroll_by(title_extra, now - start), ax = scroll_by(artist_extra, now - start);
+  if (!changed && !song_waits && number == was && tx == last_title && ax == last_artist) return plays;
   if (number ? number != was : cover != 2) ground_there = 0;
   if (cover && number && !ground_there) { make_ground(art); ground_there = 1; }
-  was = number; look++; ground_look++;
-  fmt(t, sizeof t, "%s", title); fmt(a, sizeof a, "%s", artist);
+  look++;
+  if (changed || number != was || song_waits) ground_look++;
+  song_y = song_top(small);
+  was = number; last_title = tx; last_artist = ax;
   plays = t[0] || a[0];
   song_waits = 0;
   if (!plays) return 0;
-  dot = song_dot; high = SONG_H;
-  lay_ground(dot, SONG_H, ALONE_Y);
-  int x = 0, y = (SONG_H - SMALL_H - (t[0] && a[0] ? 38 : 0)) / 2;
+  dot = song_dot; high = alone ? SONG_H : SONG_BOTTOM - song_y;
+  lay_ground(dot, high, ALONE_Y);
+  int y = (high - SMALL_H - (t[0] && a[0] ? 38 : 0)) / 2;
   if (number) {
-    for (int j = 0; j < SONG_ART; j++) for (int i = 0; i < SONG_ART; i++) dot[(SONG_H - SONG_ART) / 2 + j][i] = 0xFF000000u | (art[j * SONG_ART + i] & 0xFFFFFF);
-    x = SONG_ART + 14;
+    for (int j = 0; j < side; j++) {
+      const u32 *row = art + ((j * SONG_ART + side / 2) / side) * SONG_ART;
+      for (int i = 0; i < side; i++) dot[(high - side) / 2 + j][i] = 0xFF000000u | (row[(i * SONG_ART + side / 2) / side] & 0xFFFFFF);
+    }
   }
-  if (t[0]) { song_waits |= write_line(2, &road_font, t, x, y, STRIP_W - 2, by_day() ? PRINT : INK, 0); y += 38; }
-  if (a[0]) song_waits |= write_line(3, &road_font, a, x, y, STRIP_W - 2, by_day() ? FAINT : SOFT, 0);
+  if (t[0]) { song_waits |= write_line(2, &road_font, t, x, y, STRIP_W - 2, by_day() ? PRINT : INK, 0, tx); y += 38; }
+  if (a[0]) song_waits |= write_line(3, &road_font, a, x, y, STRIP_W - 2, by_day() ? FAINT : SOFT, 0, ax);
+  /* A shaped line may be narrower or wider than the initial glyph estimate. */
+  if (!song_waits) {
+    int tw = words_width(2, t), aw = words_width(3, a);
+    if (tw > 0) title_extra = tw - (STRIP_W - 2 - x);
+    if (aw > 0) artist_extra = aw - (STRIP_W - 2 - x);
+  }
   return 1;
 }
 
@@ -297,16 +351,16 @@ int strip_timed(int y) { return alone && y >= TIME_Y && y < TIME_Y + TIME_H; }
 u32 strip_time_look(void) { return time_look; }
 
 void strip_alone(int on) { if (alone != on) { look++; song_waits = 1; } alone = on; }
-int strip_solid(int y) { return alone || (plays && y >= SONG_Y); }
+int strip_solid(int y) { return alone || (plays && y >= song_y); }
 u32 strip_look(void) { return look + 1; }                /* never 0 */
 
 void strip_row(int y, u32 *line, int from, int to)
 {
-  int at = alone ? ALONE_Y : SONG_Y, below = strip_solid(y);      /* there the map ends */
+  int at = alone ? ALONE_Y : song_y, below = strip_solid(y);      /* there the map ends */
   if (below && on_cover()) ground_row(y, line, from, to);
   else if (below) for (int x = from; x < to; x++) line[x] = 0xFF000000u | (by_day() ? PAPER : DARK);
   if (plays && timed && strip_timed(y)) { for (int i = 0, x = STRIP_X; i < STRIP_W; i++, x++) if (x >= from && x < to) line[x] = time_dot[y - TIME_Y][i]; return; }
-  if (below ? !plays || y < at || y >= at + SONG_H : !there || y < STRIP_Y || y >= STRIP_Y + STRIP_H) return;
+  if (below ? !plays || y < at || y >= (alone ? at + SONG_H : SONG_BOTTOM) : !there || y < STRIP_Y || y >= STRIP_Y + STRIP_H) return;
   const u32 *s = below ? song_dot[y - at] : turn_dot[y - STRIP_Y];
   for (int i = 0, x = STRIP_X; i < STRIP_W; i++, x++) {
     u32 a = s[i] >> 24;
