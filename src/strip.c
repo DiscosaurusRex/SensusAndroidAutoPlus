@@ -262,12 +262,28 @@ static void lay_ground(u32 (*to)[STRIP_W], int rows, int y)      /* under what i
   else for (int j = 0; j < rows; j++) for (int i = 0; i < STRIP_W; i++) to[j][i] = 0xFF000000u | (by_day() ? PAPER : DARK);
 }
 
-/* Both ends rest for two seconds. Use elapsed time so slow map frames do not slow the text. */
+/* Travel at 25 pixels/s between one-second ramps. Short lines turn around
+ * before reaching cruising speed. Mirror the return trip, including its easing. */
 static int scroll_by(int overflow, u32 elapsed)
 {
   if (overflow <= 0) return 0;
-  u32 tick = (elapsed / 40) % (100 + overflow);
-  return tick <= 50 ? 0 : tick >= 50 + (u32)overflow ? overflow : (int)tick - 50;
+  enum { HOLD = 2000, RAMP = 1000, MS_PER_PIXEL = 40 };
+  u32 cruise = (u32)overflow * MS_PER_PIXEL;
+  u32 travel = RAMP + (cruise < RAMP ? RAMP : cruise);
+  u32 leg = HOLD + travel;
+  u32 t = elapsed % (2 * leg);
+  int returning = t >= leg;
+  if (returning) t -= leg;
+  if (t <= HOLD) return returning ? overflow : 0;
+  t -= HOLD;
+  if (returning) t = travel - t;
+
+  /* Integrate a linear change in speed, rounding to the nearest pixel. */
+  u32 edge = t < travel - t ? t : travel - t;
+  if (cruise >= RAMP && edge >= RAMP) return (int)((t - RAMP / 2 + MS_PER_PIXEL / 2) / MS_PER_PIXEL);
+  u32 distance = cruise < RAMP ? (edge * edge * (u32)overflow + RAMP * RAMP) / (2 * RAMP * RAMP)
+                               : (edge * edge + RAMP * MS_PER_PIXEL) / (2 * RAMP * MS_PER_PIXEL);
+  return t == edge ? (int)distance : overflow - (int)distance;
 }
 
 static int song_y, compact;

@@ -251,6 +251,25 @@ for mode in (1, 2):
         ok("mode %d: only the long %s moves after a pause" % (mode, field),
            len(changes) > 100 and all(x >= start and (y < split) == (field == "title") for x, y in changes)
            and all(initial(x, y) == pause(x, y) for x, y in changes))
+# Nineteen 22-pixel letters in a 324-pixel space travel 94 pixels in 4.76 seconds.
+def scroll_frame(ms, letters=19):
+    raw = run(plain, "pictures=2", "art=1", "title=" + "W" * letters, "ms=" + str(ms))[4]
+    return b"".join(raw[(y * W + 214) * 4:(y * W + 538) * 4] for y in range(296, 408))
+
+
+def shifted(a, b, pixels):
+    stride = 324 * 4
+    return a != b and all(a[i + pixels * 4:i + stride] == b[i:i + stride - pixels * 4] for i in range(0, len(a), stride))
+
+
+first, slow, fast, near, end = [scroll_frame(ms) for ms in (0, 2500, 3500, 6260, 6760)]
+ok("text eases away from the start and slows down at the end", shifted(first, slow, 3) and shifted(first, fast, 25) and shifted(near, end, 3))
+ok("text pauses, then retraces the same path without jumping", end == scroll_frame(8500) and near == scroll_frame(9260)
+   and fast == scroll_frame(12020) and slow == scroll_frame(13020) and first == scroll_frame(13520))
+short = scroll_frame(0, 15)  # Only six pixels of overflow, too little room to reach full speed.
+ok("short overflow moves gently in both directions", shifted(short, scroll_frame(3000, 15), 3)
+   and shifted(short, scroll_frame(4000, 15), 6) and scroll_frame(3000, 15) == scroll_frame(7000, 15)
+   and short == scroll_frame(8000, 15))
 line("song-turn", "title=Magic Order", "artist=Argy", "art=1", "sign=3", "distance=300 m", "road=Molenstraat"); a, b, d = shot("song-turn"), shot("line-short"), shot("song-art")
 ok("the turn is where it was, and the song too", all(a(x, y) == b(x, y) for y in range(0, 296, 2) for x in range(0, W, 3)) and all(a(x, y) == d(x, y) for y in range(296, 480, 2) for x in range(0, W, 3)))
 line("song-light", "title=Magic Order", "artist=Argy", "art=1", "light=1"); a = shot("song-light")
