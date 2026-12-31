@@ -2367,8 +2367,10 @@ def live_map(part):
         p = ask((18, 2)); r = room(); check("Full: the sides are free, the song has its room", {1: 120, 2: 190}.items() <= r.items() and not r.get(3) and shown() == (10000, 302, 401), r)
         p = ask((25, 1), (18, 0)); r = room(); check("the phone's own card with the turn: it has the whole room above the song", r == {1: 44, 2: 190, 3: 96, 4: 96} and shown()[0] == 10000, r)
         p = ask((42, 1)); r = room()
-        check("compact leaves 28 more rows for the map", r[2] == 162 and shown() == (72 * 72, 330, 401), r)
+        check("compact leaves 28 more rows for the map", props["songRoom"] == 2 and r == {1: 44, 2: 162, 3: 96, 4: 96} and shown() == (72 * 72, 330, 401), r)
         check("compact saved", "song_compact = 1" in open(os.path.join(DATA, "settings.txt")).read() and props["songCompact"] == 1)
+        p = ask((26, 0)); r = room()
+        check("music off restores the standard map margins", props["songRoom"] == 0 and r == {1: 44, 2: 72, 3: 80, 4: 80}, r)
         check("frames ahead is not touched by any of it", props["picturesAhead"] == 4 and "Band" not in the_log(), props["picturesAhead"]); return
     if part == 14:                                       # the song alone, without the map
         kept = lambda: open(os.path.join(DATA, "settings.txt")).read()

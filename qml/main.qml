@@ -64,19 +64,28 @@ Item {
     property bool mapThere: display > 0 && map > 0 && !(songAlone && mapSong)
     property bool songThere: display > 0 && map === 3 && mapSong > 0
     property bool songNext: false                  // what the warning on a weak unit is about: the song alone
+    // The phone draws labels and attribution using the margins agreed at connection.
+    function checkSongRoom(wanted) {
+        if (!mapHeld && songRoom >= 0 && songRoom !== wanted) askAnew();
+    }
     function pickMaps(on) {
         if (!on) command(songThere ? 27 : 12, songThere ? 1 : 0);
         else if (songThere) {
             command(27, 0);
             if (mapHeld) command(12, 3);           // tried again
+            else checkSongRoom(1 + songCompact);
         }
         else { songNext = false; if (oldUnit) asking = 3; else mapsOn(); }
     }
     function pickSong(on) {
-        if (on && mapThere && map === 3) { if (songAlone) command(27, 0); command(26, 1); if (oldUnit && songRoom === 0 && !mapHeld) askAnew(); }      // at once, over the map's lower edge; from the next connection on the phone draws its map higher. Seen in a 3.0, the map looks cut off until then: so it is asked
+        if (on && mapThere && map === 3) {
+            if (songAlone) command(27, 0);
+            command(26, 1);
+            checkSongRoom(1 + songCompact);
+        }
         else if (on && mapThere) { command(26, 1); command(12, 3); askAnew(); }      // the old still map: the live one takes its place
         else if (on) { songNext = true; if (oldUnit) asking = 3; else mapsOn(); }
-        else if (mapThere) command(26, 0);         // at once; the phone keeps the song's place free until the next connection
+        else if (mapThere) { command(26, 0); checkSongRoom(0); }         // at once; the phone keeps the song's place free until the next connection
         else command(12, 0);                       // no more: the song taken away first would show the map for a moment
     }
     function mapsOn() {                            // the phone is told of the map at the start as well
@@ -105,7 +114,7 @@ Item {
     property int songAlone: 0                      // 1: and no map, the song alone
     property int songCompact: 0
     property int songCover: 0                      // the song alone: 0 on plain ground, 1 on its own cover, blurred
-    property int songRoom: 0                       // 1: the phone that is connected keeps its map above the song's place; -1: there is no room for one, and connecting anew makes none
+    property int songRoom: 0                       // space reserved at connection: 0 off, 1 Large, 2 Compact, -1 unavailable
     property int side: 0                           // the settings' two pages. 0: the center screen, 1: the driver display
     property int transparency: 20                  // of the card with the next turn on that live map, in percent
     property int mapWidth: 0                        // the live map's picture in a size of its own, for a driver display theme that shows more; 0: 640x480
@@ -419,7 +428,7 @@ Item {
                         objectName: "songSize"; visible: rows.mapped && plane.songThere
                         anchors { right: parent.right; rightMargin: 116; verticalCenter: parent.verticalCenter }
                         width: 332; frameWidth: 316; values: [1, 0]; texts: ["Compact", "Large"]; now: plane.songCompact
-                        onPicked: { if (value !== now) { plane.command(42, value); if (plane.oldUnit && !plane.mapHeld) plane.askAnew(); } }
+                        onPicked: { if (value !== now) { plane.command(42, value); plane.checkSongRoom(1 + value); } }
                     }
                 }
                 Choice { objectName: "songCover"; visible: !plane.smallDisplay && plane.oldUnit === 1 && plane.songThere && !plane.mapThere; width: parent.width; height: 88; name: "Background"; values: [0, 1]; texts: ["Plain", "Cover"]; now: plane.songCover; onPicked: { if (value !== now) plane.command(41, value); } }
