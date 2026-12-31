@@ -1,6 +1,7 @@
 // AAProdigy - the pages around the phone's picture, and the fingers on it, always dark, in Material Design 3 with the colours of SPAppstore. The program draws the
 // picture itself, over everything here (src/screen.c), and sets the properties below from what it knows (src/shell.cpp).
 import QtQuick 2.0
+import "Help.js" as Help
 
 Item {
     id: plane
@@ -139,6 +140,7 @@ Item {
     property bool showing: (full || (small && planeRows === 0)) && projecting === 1 && videoBad === 0 && pages === 0
     property int leaf: 0                           // 0 home, 1 settings, 2 log
     property string helpTopic: ""
+    function helpText(topic) { return said["help." + topic] || Help.topics[topic] || ""; }
     onAdvancedChanged: helpTopic = ""
     onSideChanged: helpTopic = ""
     property bool advanced: false                   // the advanced settings, over everything, from a button on the settings
@@ -400,10 +402,10 @@ Item {
                         id: hotspotCard
                         objectName: "hotspotAddress"; visible: plane.wireless === 1 && (plane.byItself === 1 || plane.air > 0 || plane.hotspot !== "")
                         width: (parent.width - parent.spacing) / 2; height: rows.cardHeight
-                        InfoButton { topic: "Hotspot address" }
+                        InfoButton { id: addressInfo; width: 96; topic: "Hotspot address" }
                         Text { x: 54; anchors { bottom: parent.verticalCenter; bottomMargin: 0 } text: plane.tr("Hotspot address"); color: plane.ink; font.pixelSize: 22 }
                         Text { x: 54; anchors { top: parent.verticalCenter; topMargin: 3 } text: plane.hotspot !== "" ? plane.hotspot : plane.tr("Tap to enter"); color: plane.soft; font.pixelSize: 21 }
-                        MouseArea { anchors.fill: parent; onClicked: addressKeys.open(plane.hotspot) }
+                        MouseArea { anchors.fill: parent; anchors.leftMargin: addressInfo.width; onClicked: addressKeys.open(plane.hotspot) }
                     }
                 }
                 Flip { objectName: "microphone"; visible: !plane.mic; width: parent.width; height: rows.cardHeight; name: "Microphone"; now: plane.mic; onPicked: plane.command(7, value) }      // only for who had it off: else there is no way back
@@ -419,9 +421,10 @@ Item {
                 Slide { objectName: "mapZoom"; visible: rows.mapped && plane.mapTouch === 0; width: parent.width; height: 80; name: "Map zoom"; hint: "Lower: more road"; now: plane.mapZoom; lo: 60; hi: 170; by: 5; onPicked: { plane.command(30, value); plane.askAnew(); } }
                 Card {
                     objectName: "mapPinch"; visible: rows.mapped && plane.mapTouch === 1; width: parent.width; height: 80
-                    InfoButton { topic: "Map zoom" }
+                    InfoButton { width: pinchButtons.x; topic: "Map zoom" }
                     Text { x: 54; height: parent.height; verticalAlignment: Text.AlignVCenter; text: plane.tr("Map zoom (test)"); color: plane.ink; font.pixelSize: 27 }
                     Row {
+                        id: pinchButtons
                         anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } spacing: 12
                         Press { width: 130; height: 60; label: "\u2212"; onHit: plane.command(31, 0) }
                         Press { width: 130; height: 60; label: "+"; onHit: plane.command(31, 1) }
@@ -554,10 +557,10 @@ Item {
                 Item {
                     visible: plane.mapArea === 3
                     y: 72 + 4; width: parent.width; height: 68
-                    InfoButton { topic: "Map resolution" }
+                    InfoButton { width: mapSize.x; topic: "Map resolution" }
                     Text { x: 54; height: 64; verticalAlignment: Text.AlignVCenter; text: plane.tr("Resolution"); color: plane.ink; font.pixelSize: 22 }
                     Rectangle {
-                        objectName: "mapSize"
+                        id: mapSize; objectName: "mapSize"
                         anchors.right: parent.right; anchors.rightMargin: 16
                         width: 480; height: 64; radius: 32; color: plane.back
                         Text { anchors.centerIn: parent; text: plane.mapWidth > 0 && plane.mapHeight > 0 ? plane.mapWidth + " \u00d7 " + plane.mapHeight : plane.tr("Tap to enter"); color: plane.mapWidth > 0 && plane.mapHeight > 0 ? plane.ink : plane.soft; font.pixelSize: 26 }

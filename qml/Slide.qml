@@ -36,5 +36,5 @@ Card {
         onPositionChanged: follow(mouse.x)
         onReleased: { if (me.drag !== me.now) me.picked(me.drag); }
     }
-    InfoButton { topic: me.name }
+    InfoButton { width: area.x; topic: me.name }
 }

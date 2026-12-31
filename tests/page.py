@@ -28,7 +28,7 @@ text = re.sub(r"//.*", "", "\n".join(QML.values()))
 own = {f[:-4] for f in QML}
 used = set(re.findall(r"(?:^|[;{(\s])([A-Z]\w+)(?: on \w+)? \{", text))
 check("only elements of Qt Quick 2.0: %s" % sorted(used), used <= {"Item", "Rectangle", "Text", "Image", "Column", "Row", "Repeater", "MouseArea", "MultiPointTouchArea", "SequentialAnimation", "NumberAnimation", "Behavior"} | own, used)
-check("one import, version 2.0", set(re.findall(r"^import .*", text, re.M)) == {"import QtQuick 2.0"})
+check("Qt Quick 2.0 and the local help catalog", set(re.findall(r"^import .*", text, re.M)) == {"import QtQuick 2.0", 'import "Help.js" as Help'})
 LACKING = re.compile(r"\bdrag\s*[.{]|\bDrag\b|\bDropArea\b|import QtQuick 2\.[1-9]|import Qt(?!Quick 2\.0)|\bCanvas\b|\bmipmap\b"
                      r"|\b(left|right|top|bottom)?[pP]adding:|=>|`|\blet\s+\w+\s*=|\bconst\s+\w"
                      r"|\.(includes|startsWith|endsWith|repeat|padStart|padEnd|find|findIndex|fill|entries|values)\("
@@ -125,9 +125,9 @@ def _whole(label):                                    # the name of a choice end
     c = _item(label); view.grabWindow()
     frames = [s for s in c.parentItem().childItems() if s is not c and s.width() >= 300]
     return bool(frames) and c.property("contentHeight") <= c.height() and c.x() + c.property("contentWidth") + 8 <= min(s.x() for s in frames)
-def help_tap(name):
+def help_tap(name, x=None, y=None):
     button = root.findChild(QObject, name)
-    QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, button.mapToScene(QPointF(button.width() / 2, button.height() / 2)).toPoint())
+    QTest.mouseClick(view, Qt.LeftButton, Qt.NoModifier, button.mapToScene(QPointF(button.width() / 2 if x is None else x, button.height() / 2 if y is None else y)).toPoint())
     view.grabWindow()
 
 
@@ -193,6 +193,16 @@ def hint(name): f = root.findChild(QObject, name + "Hint"); return "" if f.prope
 
 
 check("Wi-Fi's switch is hidden", find("Wi-Fi") is None); put(wireless=0); find("Wi-Fi"); shot("2-settings-cable"); check("but it is there for who has cable only", hint("wifi") == "Cable only", hint("wifi"))
+for topic in ("Wi-Fi", "Full screen"):
+    button = root.findChild(QObject, "info-" + topic)
+    commands.clear()
+    check("large help area for " + topic, button.isVisible() and button.width() >= 180)
+    for x, y in [(3, 3), (70, 20), (button.width() - 2, button.height() - 3)]:
+        help_tap("info-" + topic, x, y)
+        check("taps across the label open help without toggling " + topic, root.property("helpTopic") == topic and not commands)
+        help_tap("helpClose")
+    help_tap("info-" + topic, button.width() + 6, 30)
+    check("the gap beside the switch does nothing", not commands and not root.property("helpTopic"))
 commands.clear(); flip("wifi"); put(wireless=1); check("and brings it back", commands == [(8, 1)] and find("Wi-Fi") is None, commands)
 check("the microphone's switch is hidden", find("Microphone") is None); put(mic=0); shot("2-settings-microphone")
 rows = root.findChild(QObject, "settings"); low = rows.mapToScene(QPointF(0, rows.height())).y(); check("but it is there for who had it off, and all fits", find("Microphone") is not None and low <= 56 + 856 - 100, low)
@@ -273,7 +283,9 @@ tap(*find("2400 \u00d7 700")); check("opened again it begins with what is there"
 low = rows_of("advancedRows"); check("with all of it, the advanced screen fits", find("Live map") is not None and low <= 56 + 856, low); shot("2-advanced-all"); check("the names there are whole", all(_whole(n) for n in ("Live map", "Roundabouts"))); root.setProperty("advanced", False)
 put(mapSong=1); low = rows_of("driverRows"); check("with all of it, the driver display's page fits above the bar", low <= 56 + 856 - 100, low); shot("2-driver-all"); put(mapSong=0)
 check("their names are whole", all(_whole(n) for n in ("Turn by turn",)))
-check("the head-up display is off as it comes", root.property("hudGuidance") == 0); commands.clear(); tap(*find("Head-up display")); r = list(commands); commands.clear(); check("switched on: command 29", r == [(29, 1)], r)
+check("the head-up display is off as it comes", root.property("hudGuidance") == 0); commands.clear(); tap(*find("Head-up display"))
+check("the HUD label opens help only", not commands and root.property("helpTopic") == "Head-up display")
+help_tap("helpClose"); flip("hudGuidance"); r = list(commands); commands.clear(); check("switched on: command 29", r == [(29, 1)], r)
 c = root.property("turnCard"); root.setProperty("turnCard", 0); put(mapSong=1); low = rows_of("driverRows"); check("and with our turn card and its transparency the page fits too", find("Transparency") is not None and low <= 56 + 856 - 100 - 8, low); shot("2-driver-ours"); root.setProperty("turnCard", c); put(mapSong=0)
 root.setProperty("mapArea", 0); root.setProperty("mapWidth", 0); root.setProperty("mapHeight", 0); shot("2-driver")
 root.setProperty("advanced", True); put(oldUnit30=1); root.setProperty("advanced", True); view.grabWindow(); low = rows_of("advancedRows"); check("an IHU 3.0: Off and Smooth, and the page fits", find("Live map") is not None and _whole("Map motion") and find("Smooth") and low <= 56 + 856, low)

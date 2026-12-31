@@ -1,6 +1,6 @@
 import QtQuick 2.0
 
-// a card that is a switch: all of it can be pressed
+// Only the switch changes the value. Leave a gap between the two touch areas.
 Card {
     id: me
     property string name: ""
@@ -25,6 +25,10 @@ Card {
             Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         }
     }
-    MouseArea { id: area; anchors.fill: parent; onClicked: me.picked(me.now ? 0 : 1) }
-    InfoButton { topic: me.name }
+    MouseArea {
+        id: area
+        x: knob.x - 10; width: parent.width - x; height: parent.height
+        onClicked: me.picked(me.now ? 0 : 1)
+    }
+    InfoButton { width: area.x - 12; topic: me.name }
 }

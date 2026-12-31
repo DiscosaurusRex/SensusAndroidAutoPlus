@@ -13,8 +13,8 @@ Item {
     onNowChanged: look()
     onValuesChanged: look()
     height: 80
-    InfoButton { id: info; visible: me.name !== "Sound"; topic: me.name }
-    Text { x: info.visible ? info.width : 24; width: frame.x - x - 8; height: parent.height; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; text: plane.tr(me.name); color: plane.ink; font.pixelSize: info.visible ? 22 : 27 }
+    InfoButton { id: info; width: frame.x; topic: me.name }
+    Text { x: info.visible ? 54 : 24; width: frame.x - x - 8; height: parent.height; wrapMode: Text.WordWrap; verticalAlignment: Text.AlignVCenter; text: plane.tr(me.name); color: plane.ink; font.pixelSize: info.visible ? 22 : 27 }
     Rectangle {
         id: frame
         property real part: (width - 8) / Math.max(1, me.values.length)

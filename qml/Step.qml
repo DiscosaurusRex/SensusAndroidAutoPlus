@@ -33,5 +33,5 @@ Card {
             MouseArea { id: up; anchors.fill: parent; onClicked: if (me.now < me.hi) me.picked(me.now + 1) }
         }
     }
-    InfoButton { topic: me.name }
+    InfoButton { width: steps.x; topic: me.name }
 }
