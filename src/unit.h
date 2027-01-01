@@ -93,6 +93,7 @@ typedef struct {
   int calls_quiet;                                     /* 1: no warning that the phone is not in the car's Bluetooth: "do not show again" was chosen, or the setting */
   char language[16];                                   /* "pl": of the app's texts, see lang.c. "": by itself. settings.txt only */
   int song_compact;                                    /* smaller song box below the map */
+  int song_transparency;                               /* music card over the live map, 0 to 100 percent */
 } settings;
 extern settings g_set;
 void settings_load(void);

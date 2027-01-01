@@ -162,6 +162,15 @@ static int lanes_set(const char *t, int from, int end)
   return left;
 }
 
+/* Both live-map cards use the same tint and corner radius. */
+static void card_background(int clear)
+{
+  for (int j = 0; j < high; j++) for (int i = 0; i < STRIP_W; i++) {
+    int cx = i < ROUND ? ROUND - i : i >= STRIP_W - ROUND ? i - (STRIP_W - ROUND - 1) : 0, cy = j < ROUND ? ROUND - j : j >= high - ROUND ? j - (high - ROUND - 1) : 0;
+    dot[j][i] = (cx && cy && cx * cx + cy * cy > ROUND * ROUND ? 0 : (u32)((100 - clear) * 255 / 100) << 24) | BACK;
+  }
+}
+
 int strip_set(int sign, const u8 *picture, int angle, const char *distance, const char *road, const char *lanes, int clear)
 {
   static int was = -1, was_clear, was_angle;
@@ -180,10 +189,7 @@ int strip_set(int sign, const u8 *picture, int angle, const char *distance, cons
   turn_waits = 0;
   if (!there) return 0;
   dot = turn_dot; high = STRIP_H;
-  for (int j = 0; j < STRIP_H; j++) for (int i = 0; i < STRIP_W; i++) {
-    int cx = i < ROUND ? ROUND - i : i >= STRIP_W - ROUND ? i - (STRIP_W - ROUND - 1) : 0, cy = j < ROUND ? ROUND - j : j >= STRIP_H - ROUND ? j - (STRIP_H - ROUND - 1) : 0;
-    dot[j][i] = (cx && cy && cx * cx + cy * cy > ROUND * ROUND ? 0 : (u32)((100 - clear) * 255 / 100) << 24) | BACK;
-  }
+  card_background(clear);
   int x = EDGE, end = STRIP_W - EDGE;
   if (roundy) {                                         /* drawn here, with the exit at its real angle, so every exit differs and the ring turns the right way */
     static u8 ring[SIGN_SIDE * SIGN_SIDE];
@@ -289,7 +295,12 @@ static int scroll_by(int overflow, u32 elapsed)
 static int song_y, compact;
 static u32 start, now;
 static int title_extra, artist_extra, last_title, last_artist;
-void strip_layout(int small, u32 tick) { compact = small; now = tick; }
+static int song_clear;
+void strip_layout(int small, int clear, u32 tick)
+{
+  if (clear != song_clear && !alone) song_waits = 1;
+  song_clear = clear; compact = small; now = tick;
+}
 int strip_scrolling(u32 tick)
 {
   return plays && (scroll_by(title_extra, tick - start) != last_title || scroll_by(artist_extra, tick - start) != last_artist);
@@ -302,13 +313,17 @@ int strip_song(const char *title, const char *artist, const u32 *art, u32 number
   int small = compact && !alone;
   if (!art) number = 0;
   int side = small ? SONG_COMPACT_ART : SONG_ART;
-  int x = number ? side + 14 : 0;
-  int changed = song_y != song_top(small) || !!was != !!number || !str_eq(t, title) || !str_eq(a, artist);
+  int pad = alone ? 0 : 8;
+  int x = number ? side + (alone ? 14 : 16) : (alone ? 0 : EDGE);
+  int end = STRIP_W - (alone ? 2 : 8);
+  static int was_alone;
+
+  int changed = was_alone != alone || song_y != song_top(small) || !!was != !!number || !str_eq(t, title) || !str_eq(a, artist);
   if (changed) {
     fmt(t, sizeof t, "%s", title); fmt(a, sizeof a, "%s", artist);
     start = now;
-    title_extra = room_for(&road_font, t) - (STRIP_W - 2 - x);
-    artist_extra = room_for(&road_font, a) - (STRIP_W - 2 - x);
+    title_extra = room_for(&road_font, t) - (end - x);
+    artist_extra = room_for(&road_font, a) - (end - x);
   }
   int tx = scroll_by(title_extra, now - start), ax = scroll_by(artist_extra, now - start);
   if (!changed && !song_waits && number == was && tx == last_title && ax == last_artist) return plays;
@@ -316,27 +331,28 @@ int strip_song(const char *title, const char *artist, const u32 *art, u32 number
   if (cover && number && !ground_there) { make_ground(art); ground_there = 1; }
   look++;
   if (changed || number != was || song_waits) ground_look++;
-  song_y = song_top(small);
+  was_alone = alone; song_y = song_top(small);
   was = number; last_title = tx; last_artist = ax;
   plays = t[0] || a[0];
   song_waits = 0;
   if (!plays) return 0;
   dot = song_dot; high = alone ? SONG_H : SONG_BOTTOM - song_y;
-  lay_ground(dot, high, ALONE_Y);
+  if (alone) lay_ground(dot, high, ALONE_Y);
+  else card_background(song_clear);
   int y = (high - SMALL_H - (t[0] && a[0] ? 38 : 0)) / 2;
   if (number) {
     for (int j = 0; j < side; j++) {
       const u32 *row = art + ((j * SONG_ART + side / 2) / side) * SONG_ART;
-      for (int i = 0; i < side; i++) dot[(high - side) / 2 + j][i] = 0xFF000000u | (row[(i * SONG_ART + side / 2) / side] & 0xFFFFFF);
+      for (int i = 0; i < side; i++) dot[(high - side) / 2 + j][pad + i] = 0xFF000000u | (row[(i * SONG_ART + side / 2) / side] & 0xFFFFFF);
     }
   }
-  if (t[0]) { song_waits |= write_line(2, &road_font, t, x, y, STRIP_W - 2, by_day() ? PRINT : INK, 0, tx); y += 38; }
-  if (a[0]) song_waits |= write_line(3, &road_font, a, x, y, STRIP_W - 2, by_day() ? FAINT : SOFT, 0, ax);
+  if (t[0]) { song_waits |= write_line(2, &road_font, t, x, y, end, alone && by_day() ? PRINT : INK, 0, tx); y += 38; }
+  if (a[0]) song_waits |= write_line(3, &road_font, a, x, y, end, alone && by_day() ? FAINT : SOFT, 0, ax);
   /* A shaped line may be narrower or wider than the initial glyph estimate. */
   if (!song_waits) {
     int tw = words_width(2, t), aw = words_width(3, a);
-    if (tw > 0) title_extra = tw - (STRIP_W - 2 - x);
-    if (aw > 0) artist_extra = aw - (STRIP_W - 2 - x);
+    if (tw > 0) title_extra = tw - (end - x);
+    if (aw > 0) artist_extra = aw - (end - x);
   }
   return 1;
 }
@@ -367,14 +383,14 @@ int strip_timed(int y) { return alone && y >= TIME_Y && y < TIME_Y + TIME_H; }
 u32 strip_time_look(void) { return time_look; }
 
 void strip_alone(int on) { if (alone != on) { look++; song_waits = 1; } alone = on; }
-int strip_solid(int y) { return alone || (plays && y >= song_y); }
+int strip_solid(int y) { (void)y; return alone; }
 u32 strip_look(void) { return look + 1; }                /* never 0 */
 
 void strip_row(int y, u32 *line, int from, int to)
 {
-  int at = alone ? ALONE_Y : song_y, below = strip_solid(y);      /* there the map ends */
-  if (below && on_cover()) ground_row(y, line, from, to);
-  else if (below) for (int x = from; x < to; x++) line[x] = 0xFF000000u | (by_day() ? PAPER : DARK);
+  int at = alone ? ALONE_Y : song_y, below = alone || (plays && y >= song_y);
+  if (alone && on_cover()) ground_row(y, line, from, to);
+  else if (alone) for (int x = from; x < to; x++) line[x] = 0xFF000000u | (by_day() ? PAPER : DARK);
   if (plays && timed && strip_timed(y)) { for (int i = 0, x = STRIP_X; i < STRIP_W; i++, x++) if (x >= from && x < to) line[x] = time_dot[y - TIME_Y][i]; return; }
   if (below ? !plays || y < at || y >= (alone ? at + SONG_H : SONG_BOTTOM) : !there || y < STRIP_Y || y >= STRIP_Y + STRIP_H) return;
   const u32 *s = below ? song_dot[y - at] : turn_dot[y - STRIP_Y];

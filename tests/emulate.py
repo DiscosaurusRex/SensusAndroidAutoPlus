@@ -2340,7 +2340,7 @@ def live_map(part):
         room = lambda: [dict(unpb(m[1])) for m in unpb(dict(unpb(one(p.services[11][1], 4)))[11]) if m[0] == 3][0]
         def shown():                                         # how many points of the cover are on the display, and in which rows
             begin(); draw(700); b = io.BytesIO(); Image.new("RGB", (256, 256), (10, 200, 30)).save(b, "PNG"); p.message(10, 0x8003, pb((1, "One"), (2, "Band"), (4, b.getvalue()))); draw(1200)
-            a = seen(Plane.frames[-1][1]); rows_ = [y for y in range(480) for x in range(100, 200) if a(x, y) == (10, 200, 30)]; return (len(rows_), min(rows_), max(rows_)) if rows_ else (0, 0, 0)
+            a = seen(Plane.frames[-1][1]); rows_ = [y for y in range(480) for x in range(100, 208) if a(x, y) == (10, 200, 30)]; return (len(rows_), min(rows_), max(rows_)) if rows_ else (0, 0, 0)
         def ask(*what):
             for n, v in what: emit("command(int,int)", n, v)
             unplug(); advance(2500); return connect()
@@ -2374,7 +2374,7 @@ def live_map(part):
         check("frames ahead is not touched by any of it", props["picturesAhead"] == 4 and "Band" not in the_log(), props["picturesAhead"]); return
     if part == 14:                                       # the song alone, without the map
         kept = lambda: open(os.path.join(DATA, "settings.txt")).read()
-        def green(): a = seen(Plane.frames[-1][1]); return [y for y in range(480) for x in range(100, 200) if a(x, y) == (10, 200, 30)]
+        def green(): a = seen(Plane.frames[-1][1]); return [y for y in range(480) for x in range(100, 208) if a(x, y) == (10, 200, 30)]
         def same(rows): a, b = [bytes(uc.mem_read(a - Plane.APART, Plane.BYTES)) for a in Plane.pieces.values()]; return all(a[y * 2560:y * 2560 + 2560] == b[y * 2560:y * 2560 + 2560] for y in rows)      # neither buffer has kept what was before
         def bare(rows): a = seen(Plane.frames[-1][1]); return all(max(a(x, y)) < 40 for y in rows for x in range(0, 640, 5))
         [emit("command(int,int)", n, v) for n, v in ((6, 2), (26, 1), (27, 1), (12, 3))]; advance(2300)
@@ -2592,6 +2592,10 @@ def story_44():
     f(2, 1, 3000, 4000); f(2, 2, 7000, 6100); f(3, 0, 0, 0); advance(100); check("none has: nothing", not p.touches, p.touches); f(1, 1, 3000, 4000); f(1, 2, 7000, 6100); advance(100)
     d = os.path.join(UNIT, "UH7", "AAProdigy"); os.makedirs(d); open(os.path.join(d, "settings.txt"), "w", newline="").write("fps = 60\r\ntake_over = 2\r\n"); advance(7000); t = text()
     check("a stick with one setting leaves the others as they are", all(x in t for x in ("fps = 60", "take_over = 2", "size = 125", "night = 2")), t); shutil.rmtree(os.path.join(UNIT, "UH7"))
+    check("music card starts at 20 percent", props["songTransparency"] == 20)
+    emit("command(int,int)", 43, 75); advance(300)
+    emit("command(int,int)", 43, 101); advance(300)
+    check("music transparency saved independently", props["songTransparency"] == 75 and "song_transparency = 75" in text())
     check("the turn card's transparency is 20 % as it comes", "card_transparency = 20" in t and props["transparency"] == 20, props.get("transparency"))
     emit("command(int,int)", 16, 0); advance(300); a = text(); emit("command(int,int)", 16, 101); emit("command(int,int)", 16, 65); advance(300); check("and is kept as it is set", "card_transparency = 0" in a and "card_transparency = 65" in text() and props["transparency"] == 65, props["transparency"])
     emit("command(int,int)", 3, 1280); advance(300); t = text(); check("an upright picture, from the page", "portrait = 1" in t and "resolution = 720" in t and props["resolution"] == 1280, (t, props["resolution"]))

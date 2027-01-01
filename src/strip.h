@@ -12,7 +12,7 @@ enum { STRIP_X = 100, STRIP_Y = 50, STRIP_W = 440, STRIP_H = 84,
 /* picture: CAR_SIGN x CAR_SIGN bytes to show in place of our own sign, or 0. It must stay as it is. angle: a roundabout's exit angle, 1..360 (0: not said), used only for a roundabout sign. lanes: as in AA_EV_LANES. clear: how transparent its ground is, in percent. 1: it is there now; 0: nothing to say, so it is not */
 int  strip_set(int sign, const u8 *picture, int angle, const char *distance, const char *road, const char *lanes, int clear);
 static inline int song_top(int compact) { return SONG_BOTTOM - (compact ? 84 : 112); }
-void strip_layout(int compact, u32 now);
+void strip_layout(int compact, int clear, u32 now);
 int strip_scrolling(u32 now);
 int  strip_song(const char *title, const char *artist, const u32 *art, u32 number);     /* art: SONG_ART x SONG_ART points, or 0; another number for another picture. 1: it is there now */
 int  strip_song_waits(void);                             /* 1: the unit has yet to draw a line of the song: strip_song once more, soon */

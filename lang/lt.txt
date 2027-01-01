@@ -203,3 +203,5 @@ Don't show again = Daugiau nerodyti
 OK = Gerai
 Call warning = Įspėjimas dėl skambučių
 On = Įjungta
+Compact = Ma?as
+Music card on the map = Muzikos kortel?

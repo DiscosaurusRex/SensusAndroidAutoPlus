@@ -231,6 +231,7 @@ public:
     case 28: g_set.car_position = v != 0; break;       /* where the car is, from the phone's own GPS or from the car's; at the next connection */
     case 29: g_set.hud_guidance = v != 0; hud_dare(); hud_start(); break;      /* the head-up display; chosen anew, a try that ended badly is forgotten */
     case 30: if (v < 60 || v > 170) return; g_set.live_dpi = 140 * v / 100; break;      /* the live map's zoom in percent, 84 to 238 dpi: Google Maps goes by the size in dp; at the next connection */
+    case 43: if (v < 0 || v > 100) return; g_set.song_transparency = v; break;
     case 42: g_set.song_compact = v != 0; break;
     case 41: g_set.song_cover = v != 0; break;         /* at once, see song_looks */
     case 38: if (v < 0 || v > 0xFFFFFF) return; address_high = v; return;      /* the address of the car's hotspot in two halves: 38, then 33 */
@@ -530,6 +531,7 @@ private:
 
   void showSettings()
   {
+    set("songTransparency", g_set.song_transparency);
     set("songCompact", g_set.song_compact);
     set("songCover", g_set.song_cover);
     told_size = resolution(); told_taken = settings_taken;

@@ -203,3 +203,5 @@ Don't show again = 不再顯示
 OK = 確定
 Call warning = 通話警告
 On = 開
+Compact = ??
+Music card on the map = ????????

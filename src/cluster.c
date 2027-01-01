@@ -103,6 +103,7 @@ int cluster_push(const u8 *p, u32 n, u32 ts, int is_config)      /* 1: the calle
 /* ---- the thread ---- */
 static ui_state u;                                     /* what was laid over the map last, */
 static u32 number;                                     /* the cover, */
+static int song_clear;
 static int looks;                                      /* and how: song_looks. The thread's that draws */
 static int on_cover(void) { return g_set.song_cover && ihu30(); }      /* map.c has nobody who draws while the phone sends nothing, so not there */
 static int song_looks(void) { return !g_set.map_song ? 0 : g_set.song_alone ? 2 + session_map_light() + (on_cover() ? 4 : 0) : session_song_fits() ? 4 + session_map_light() + 8 * g_set.song_compact : 0; }      /* 0: no song */
@@ -129,7 +130,8 @@ int cluster_turn(void)                                 /* our own sign, when the
   else if (!str_eq(bare, u.title)) { fmt(bare, sizeof bare, "%s", u.title); bare_at = GetTickCount(); }
   kept = alone && on_cover() && bare[0] && GetTickCount() - bare_at < COVER_COMES;
   strip_ground(!on_cover() ? 0 : kept ? 2 : 1);
-  strip_layout(g_set.song_compact, GetTickCount());
+  song_clear = g_set.song_transparency;
+  strip_layout(g_set.song_compact, song_clear, GetTickCount());
   int plays = strip_song(song ? u.title : "", song ? u.artist : "", number ? art : 0, number);
   static int timed = -1;
   if (timed < 0) timed = ihu30();
@@ -146,6 +148,7 @@ static int song_late(void)
   int now = song_looks(), alone = now & 2;
   if (now != looks) return 1;                          /* switched on or off, or the evening comes */
   if (!now) return 0;
+  if (!alone && song_clear != g_set.song_transparency) return 1;
   session_ui(&is);
   if (kept && GetTickCount() - bare_at >= COVER_COMES) return 1;
   return strip_song_waits() || strip_scrolling(GetTickCount()) || !str_eq(is.title, u.title) || !str_eq(is.artist, u.artist) || dim_art(0, 0) != number || (alone && (is.at != u.at || is.lasts != u.lasts));

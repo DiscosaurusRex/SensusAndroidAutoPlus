@@ -203,3 +203,5 @@ Don't show again = Nie pokazuj więcej
 OK = OK
 Call warning = Ostrzeżenie o rozmowach
 On = Włączone
+Compact = Ma?y
+Music card on the map = Karta muzyki na mapie
