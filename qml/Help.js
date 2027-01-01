@@ -10,7 +10,7 @@ var topics = {
     "Music": "Show the song below the map. Turn the map off to show just the song and cover.",
     "Background": "Choose a plain background or a blurred copy of the album cover behind the song.",
     "Map zoom": "Lower the zoom to see more road. Raise it for larger street names.",
-    "Transparency": "Raise this to see more map through the turn card. Lower it for better contrast.",
+    "Transparency": "Raise this to see more map through the card. Lower it for better contrast.",
     "Turn by turn": "“Ours” uses the Android Auto+ turn card with adjustable transparency. “App’s” uses the layout from your navigation app.",
     "Head-up display": "Show the next turn on the windshield if the car has a compatible head-up display.",
     "Frames ahead (cable)": "Try 2 for quicker taps or 6 for smoother motion. Reconnect the USB cable to apply.",
