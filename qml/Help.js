@@ -24,5 +24,5 @@ var topics = {
     "Map motion": "Try “Smooth” if the driver display map moves in jumps. Reconnect to apply the change.",
     "Live map": "“Standard” leaves room for the gauges. “Full” uses the entire map area. “Custom” lets you set the map resolution.",
     "Map resolution": "Enter the driver display map width and height in pixels, for example 640 by 480. This does not resize the center screen.",
-    "Hotspot address": "Enter the phone hotspot’s IP address for a wireless connection. A USB connection does not need this address."
+    "Hotspot address": "Enter the address of the car's own hotspot: twelve digits, 0 to 9 and A to F. A USB connection does not need this address."
 }
