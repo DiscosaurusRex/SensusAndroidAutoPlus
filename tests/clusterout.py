@@ -241,15 +241,21 @@ for mode, y in [(1, 300), (2, 328)]:
     for clear in (0, 50, 100):
         line("blend", "music=" + str(mode), "title=Magic Order", "art=1", "song_clear=" + str(clear), "sign=3", "clear=20")
         blend = shot("blend")
+        side = 100 if mode == 1 else 72
+        top = 402 - side
+        ok("all four corners show the card or map with a smooth transition",
+           all(blend(x, row) == blend(x, row - dy) and blend(x + 10 * dx, row)[0] == 192
+               and blend(x + 7 * dx, row) not in (blend(x, row), blend(x + 10 * dx, row))
+               for x, dx in [(108, 1), (107 + side, -1)] for row, dy in [(top, 1), (401, -1)]))
         expected = tuple(round((bg * (100 - clear) + base * clear) / 100) for bg, base in zip((26, 36, 68), none(320, y)))
         ok("mode %d, transparency %d: only the card background fades" % (mode, clear),
            all(abs(got - want) <= 2 for got, want in zip(blend(320, y), expected))
-           and len(red(blend)) == (100 if mode == 1 else 72) ** 2 and white(blend, 220, 332, 510, 390) > 100
+           and len(red(blend)) == (100 if mode == 1 else 72) ** 2 - 124 and white(blend, 220, 332, 510, 390) > 100
            and blend(320, 55) == shot("line-short")(320, 55), (blend(320, y), expected))
-r = red(a); ok("its cover is whole, above the car's frame", len(r) == 100 * 100 and max(y for _, y in r) < 411 and min(x for x, _ in r) >= 100, (len(r), r[:1], r[-1:]))
+r = red(a); ok("its cover is whole, above the car's frame", len(r) == 100 * 100 - 124 and max(y for _, y in r) < 411 and min(x for x, _ in r) >= 100, (len(r), r[:1], r[-1:]))
 ok("the title in white, who plays in grey below it", white(a, 208, 296, 540, 352) > 200 and not white(a, 208, 352, 540, 404) and white(a, 208, 352, 540, 404, 150) > 60, (white(a, 208, 296, 540, 352), white(a, 208, 352, 540, 404), white(a, 208, 352, 540, 404, 150)))
 line("song-plain", "title=Magic Order"); a = shot("song-plain"); ok("without a cover the title begins at the left", not red(a) and white(a, 100, 296, 208, 408) > 60)
-c, wide, box, wrong, top = line("song-long", "title=" + "A song with a very long name " * 5, "artist=" + "Somebody " * 18, "art=1"); a = shot("song-long"); ok("long names stay beside it", not c and not wrong and all(a(x, y) == none(x, y) for x in range(540, W) for y in range(296, 480)) and len(red(a)) == 100 * 100)
+c, wide, box, wrong, top = line("song-long", "title=" + "A song with a very long name " * 5, "artist=" + "Somebody " * 18, "art=1"); a = shot("song-long"); ok("long names stay beside it", not c and not wrong and all(a(x, y) == none(x, y) for x in range(540, W) for y in range(296, 480)) and len(red(a)) == 100 * 100 - 124)
 for mode in (1, 2):
     for field in ("title", "artist"):
         args = ["music=" + str(mode), "art=1", field + "=A very long name that should move across the music box", ("artist" if field == "title" else "title") + "=Still"]
@@ -288,7 +294,7 @@ line("song-dusk", "title=Magic Order", "artist=Argy", "art=1", "light=2"); a = s
 line("song-compact", "music=2", "title=Magic Order", "artist=Argy", "art=1")
 a = shot("song-compact")
 ok("compact leaves the top 324 rows unchanged", all(a(x, y) == none(x, y) for y in range(324) for x in range(W)))
-ok("compact cover is 72 pixels square", red(a) == [(x, y) for y in range(330, 402) for x in range(108, 180)])
+ok("compact cover remains 72 pixels wide with rounded corners", len(red(a)) == 72 * 72 - 124 and all(108 <= x < 180 and 330 <= y < 402 for x, y in red(a)))
 ok("compact keeps both lines", white(a, 184, 324, 540, 366) > 200 and white(a, 184, 366, 540, 408, 150) > 60)
 # ---- the song alone, with how far it is ----
 def alone(name, at, lasts, *more): line(name, "title=Magic Order", "artist=Argy", "art=1", "alone=1", "at=%d" % at, "lasts=%d" % lasts, *more); return shot(name)

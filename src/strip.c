@@ -306,6 +306,21 @@ int strip_scrolling(u32 tick)
   return plays && (scroll_by(title_extra, tick - start) != last_title || scroll_by(artist_extra, tick - start) != last_artist);
 }
 
+enum { ART_RADIUS = 10 };
+/* Distance in half pixels gives a one-pixel soft edge. Blend over the card
+ * with its current opacity so transparent corners still show the road. */
+static u32 cover_corner(u32 base, u32 colour, int x, int y)
+{
+  enum { DIAMETER = 2 * ART_RADIUS, INNER = (DIAMETER - 1) * (DIAMETER - 1), OUTER = (DIAMETER + 1) * (DIAMETER + 1) };
+  int dx = DIAMETER - 1 - 2 * x, dy = DIAMETER - 1 - 2 * y;
+  int d = dx * dx + dy * dy;
+  if (d >= OUTER) return base;
+  if (d <= INNER) return 0xFF000000u | colour;
+  u32 a = (OUTER - d) * 255 / (OUTER - INNER);
+  u32 total = a + ((base >> 24) * (255 - a) + 127) / 255;
+  return (total << 24) | mix(base, colour, (a * 256 + total / 2) / total);
+}
+
 int strip_song(const char *title, const char *artist, const u32 *art, u32 number)
 {
   static char t[170], a[170];
@@ -343,7 +358,13 @@ int strip_song(const char *title, const char *artist, const u32 *art, u32 number
   if (number) {
     for (int j = 0; j < side; j++) {
       const u32 *row = art + ((j * SONG_ART + side / 2) / side) * SONG_ART;
-      for (int i = 0; i < side; i++) dot[(high - side) / 2 + j][pad + i] = 0xFF000000u | (row[(i * SONG_ART + side / 2) / side] & 0xFFFFFF);
+      u32 *out = &dot[(high - side) / 2 + j][pad];
+      int dy = j < side / 2 ? j : side - 1 - j;
+      for (int i = 0; i < side; i++) {
+        u32 colour = row[(i * SONG_ART + side / 2) / side] & 0xFFFFFF;
+        int dx = i < side / 2 ? i : side - 1 - i;
+        out[i] = dy < ART_RADIUS && dx < ART_RADIUS ? cover_corner(out[i], colour, dx, dy) : 0xFF000000u | colour;
+      }
     }
   }
   if (t[0]) { song_waits |= write_line(2, &road_font, t, x, y, end, alone && by_day() ? PRINT : INK, 0, tx); y += 38; }
