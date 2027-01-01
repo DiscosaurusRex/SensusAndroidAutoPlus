@@ -46,7 +46,6 @@ Take those two files off the stick to fall back to the built-in certificate, or 
 Android Auto+ ships with a certificate, so normally you need bring nothing. To use your own instead, put a matching headunit.crt and headunit.key in a folder named AAProdigy on a USB stick. = „Android Auto+“ sertifikatą jau turi, tad paprastai nieko pridėti nereikia. Jei norite naudoti savąjį, USB atmintinėje sukurkite aplanką AAProdigy ir įkelkite į jį derančius headunit.crt ir headunit.key.
 By cable: plug the phone in and unlock it. It does not matter if it is plugged in already. While this app is open, the car's own Android Auto leaves the phone alone. = Laidu: prijunkite telefoną ir jį atrakinkite. Gali būti prijungtas ir iš anksto. Kol ši programa atverta, automobilio „Android Auto“ telefono neliečia.
 By Wi-Fi: join the car to the phone's hotspot. In Android Auto's settings on the phone, tap Version ten times for the developer mode, then menu: Start head unit server. = Per „Wi-Fi“: prijunkite automobilį prie telefono „Wi-Fi“ prieigos. Jo „Android Auto“ nustatymuose dešimt kartų palieskite versiją, tada meniu pasirinkite „Start head unit server“.
-Link = Ryšys
 Hello = Atsakas
 Secure = Apsauga
 Consent = Leidimas
@@ -203,6 +202,9 @@ Don't show again = Daugiau nerodyti
 OK = Gerai
 Call warning = Įspėjimas dėl skambučių
 On = Įjungta
+AA = AA
+How to connect = Kaip prisijungti
+Close = Užverti
 
 ; Settings help
 Map resolution = Žemėlapio raiška

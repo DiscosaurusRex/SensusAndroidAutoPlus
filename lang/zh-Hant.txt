@@ -46,7 +46,6 @@ Take those two files off the stick to fall back to the built-in certificate, or 
 Android Auto+ ships with a certificate, so normally you need bring nothing. To use your own instead, put a matching headunit.crt and headunit.key in a folder named AAProdigy on a USB stick. = Android Auto+ 已內建憑證，通常無須另行準備。如要使用自己的憑證，請將相符的 headunit.crt 和 headunit.key 放在 USB 隨身碟的 AAProdigy 資料夾中。
 By cable: plug the phone in and unlock it. It does not matter if it is plugged in already. While this app is open, the car's own Android Auto leaves the phone alone. = 有線連線：接上手機並解鎖。若已接上，無須重新插拔。使用本程式時，原廠 Android Auto 不會連接手機。
 By Wi-Fi: join the car to the phone's hotspot. In Android Auto's settings on the phone, tap Version ten times for the developer mode, then menu: Start head unit server. = 無線連線：將車機連上手機熱點。在手機的 Android Auto 設定中連點「版本」10 次，啟用開發人員模式，再從選單啟動資訊娛樂主機伺服器。
-Link = 連線
 Hello = 交握
 Secure = 加密
 Consent = 授權
@@ -203,6 +202,9 @@ Don't show again = 不再顯示
 OK = 確定
 Call warning = 通話警告
 On = 開
+AA = AA
+How to connect = 如何連線
+Close = 關閉
 
 ; Settings help
 Map resolution = 地圖解析度
