@@ -507,7 +507,7 @@ Item {
                     hint: rows.mapped ? (now ? "" : "The song, below the map") : now && plane.mapHeld ? "Stopped after a restart. Turn off and on to retry." : "The song with its cover"
                     now: plane.songThere ? 1 : 0; onPicked: plane.pickSong(value)
                     Choice {
-                        objectName: "songSize"; visible: rows.mapped && plane.songThere
+                        objectName: "songSize"; z: 2; visible: rows.mapped && plane.songThere
                         anchors { right: parent.right; rightMargin: 116; verticalCenter: parent.verticalCenter }
                         width: 332; frameWidth: 316; values: [1, 0]; texts: ["Compact", "Large"]; now: plane.songCompact
                         onPicked: { if (value !== now) { plane.command(42, value); plane.checkSongRoom(1 + value); } }
@@ -522,7 +522,7 @@ Item {
                 Choice { objectName: "songCover"; visible: !plane.smallDisplay && plane.oldUnit === 1 && plane.songThere && !plane.mapThere; width: parent.width; height: 88; name: "Background"; values: [0, 1]; texts: ["Plain", "Cover"]; now: plane.songCover; onPicked: { if (value !== now) plane.command(41, value); } }
                 Slide { objectName: "mapZoom"; visible: rows.mapped && plane.mapTouch === 0; width: parent.width; height: driver.dense ? 72 : 80; name: "Map zoom"; hint: "Lower: more road"; now: plane.mapZoom; lo: 60; hi: 170; by: 5; onPicked: { plane.command(30, value); plane.askAnew(); } }
                 Card {
-                    objectName: "mapPinch"; visible: rows.mapped && plane.mapTouch === 1; width: parent.width; height: driver.dense ? 72 : 80
+                    objectName: "mapPinch"; visible: rows.mapped && plane.mapTouch === 1; width: parent.width; height: 80
                     Text { x: 24; height: parent.height; verticalAlignment: Text.AlignVCenter; text: plane.tr("Map zoom (test)"); color: plane.ink; font.pixelSize: 27 }
                     Row {
                         anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } spacing: 12
